@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#0c1916">
 <title>Home Screen</title>
+<script src="location.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 /* Home Screen menu: the starting page that links to each screen. */
@@ -17,6 +18,10 @@ header{display:flex;align-items:baseline;justify-content:space-between;gap:12px;
 h1{font:700 34px/1 "Barlow Condensed",sans-serif;margin:0}
 .clock{font:600 34px/1 "Barlow Condensed",sans-serif}
 .date{color:var(--mute);font-size:15px;margin-top:6px}
+.locchip{display:inline-flex;align-items:center;gap:10px;margin-top:12px;min-height:44px;padding:4px 14px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:inherit;font:inherit;cursor:pointer}
+.locchip:hover,.locchip:focus-visible{border-color:var(--acc);outline:none}
+.locchip svg{width:18px;height:18px;color:var(--acc);flex:none}
+.locchip b{font-weight:600}.locchip small{color:var(--mute);font-size:13px}
 .tiles{flex:1;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px;align-content:center}
 .tile{display:flex;flex-direction:column;gap:14px;padding:28px;min-height:220px;border:1px solid var(--line);border-radius:20px;background:var(--panel);text-decoration:none;color:inherit;transition:border-color .15s,transform .15s}
 .tile:hover,.tile:focus-visible{border-color:var(--acc);transform:translateY(-2px);outline:none}
@@ -29,7 +34,8 @@ h1{font:700 34px/1 "Barlow Condensed",sans-serif;margin:0}
 <body>
 <div class="app">
   <header>
-    <div><h1>Home Screen</h1><div class="date" id="date"></div></div>
+    <div><h1>Home Screen</h1><div class="date" id="date"></div>
+      <button class="locchip" type="button" data-location aria-label="Location, tap to change"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12Z"/><circle cx="12" cy="9" r="2.5"/></svg><b data-location-name>Washington, DC</b><small>Change</small></button></div>
     <div class="clock" id="clock"></div>
   </header>
   <main class="tiles">

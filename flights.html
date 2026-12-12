@@ -7,6 +7,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#0c1916">
 <title>Home Screen · Flights</title>
+<script src="location.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
@@ -99,7 +100,7 @@ dialog h2{margin:0 0 14px;font:700 26px "Barlow Condensed",sans-serif}
 <div class="app">
  <header>
   <h1>Flights</h1>
-  <button class="loc" id="locBtn" type="button" aria-label="Location, open settings"><b id="locName">Setting location…</b><span id="locCoords"></span></button>
+  <button class="loc" id="locBtn" type="button" data-location aria-label="Location, tap to change"><b id="locName">Setting location…</b><span id="locCoords"></span></button>
   <div class="status" aria-live="polite"><span class="dot" id="dot"></span><span id="stat">Connecting…</span></div>
   <button class="btn" id="fsBtn" type="button">Full screen</button>
   <button class="btn" id="setBtn" type="button">Settings</button>
@@ -117,13 +118,8 @@ dialog h2{margin:0 0 14px;font:700 26px "Barlow Condensed",sans-serif}
 
 <dialog id="dlg">
  <form id="form" method="dialog">
-  <h2>Settings</h2>
-  <div class="f"><label for="place">Location name</label><input id="place" maxlength="40" placeholder="e.g. Home"><span class="hint">Leave blank to fill in the neighborhood automatically.</span></div>
-  <div class="two">
-   <div class="f"><label for="lat">Latitude</label><input id="lat" inputmode="decimal" required></div>
-   <div class="f"><label for="lon">Longitude</label><input id="lon" inputmode="decimal" required></div>
-  </div>
-  <div class="f"><button class="btn" type="button" id="geo">Use this device's location</button><span class="hint" id="geoMsg">Or copy coordinates from Google Maps (long-press your home).</span></div>
+  <h2>Flight settings</h2>
+  <p class="hint" style="margin:-8px 0 16px">To change your location, tap the location box at the top of any screen.</p>
   <div class="f"><label for="rad">Radius (miles)</label><input id="rad" type="number" min="1" max="100" step="1"></div>
   <div class="two">
    <div class="f"><label for="minAlt">Min altitude (ft)</label><input id="minAlt" type="number" min="0" step="100"><span class="hint">Hides planes on or near the runway</span></div>
@@ -493,28 +489,16 @@ $('list').addEventListener('click',e=>{const b=e.target.closest('.row');if(b)sel
 /* ---------- settings ---------- */
 const dlg=$('dlg');
 function openSettings(){
- for(const k of ['theme','feature','rotate','place','lat','lon','rad','minAlt','maxAlt','every','ground'])$(k).value=cfg[k];
- $('geoMsg').textContent='Or copy coordinates from Google Maps (long-press your home).';
+ for(const k of ['theme','feature','rotate','rad','minAlt','maxAlt','every','ground'])$(k).value=cfg[k];
  dlg.showModal?dlg.showModal():dlg.setAttribute('open','');
 }
 $('setBtn').addEventListener('click',openSettings);
-$('locBtn').addEventListener('click',openSettings);
 $('cancel').addEventListener('click',()=>dlg.close());
 $('form').addEventListener('submit',e=>{
  e.preventDefault();
- const lat=parseFloat($('lat').value),lon=parseFloat($('lon').value),rad=parseFloat($('rad').value);
- if(!(Math.abs(lat)<=90&&Math.abs(lon)<=180)){$('geoMsg').textContent='Those coordinates don’t look right.';return}
- const moved=lat!==cfg.lat||lon!==cfg.lon;
- cfg={...cfg,place:$('place').value.trim().slice(0,40),auto:moved?'':cfg.auto,lat,lon,rad:Math.min(100,Math.max(1,rad||10)),minAlt:Math.max(0,parseFloat($('minAlt').value)||0),maxAlt:Math.max(0,parseFloat($('maxAlt').value)||0),every:+$('every').value,ground:$('ground').value,feature:$('feature').value,rotate:+$('rotate').value,theme:$('theme').value};
+ const rad=parseFloat($('rad').value);
+ cfg={...cfg,...(window.HomeLocation?(({lat,lon,place,auto})=>({lat,lon,place,auto}))(HomeLocation.get()):{}),rad:Math.min(100,Math.max(1,rad||10)),minAlt:Math.max(0,parseFloat($('minAlt').value)||0),maxAlt:Math.max(0,parseFloat($('maxAlt').value)||0),every:+$('every').value,ground:$('ground').value,feature:$('feature').value,rotate:+$('rotate').value,theme:$('theme').value};
  saveCfg();routes.clear();planes=[];selHex=null;dlg.close();start();
-});
-$('geo').addEventListener('click',()=>{
- const m=$('geoMsg');
- if(!navigator.geolocation){m.textContent='This browser can’t share location — enter coordinates instead.';return}
- m.textContent='Finding you…';
- navigator.geolocation.getCurrentPosition(pos=>{
-  $('lat').value=pos.coords.latitude.toFixed(4);$('lon').value=pos.coords.longitude.toFixed(4);m.textContent='Got it — press Save.';
- },()=>{m.textContent='Location was blocked — enter coordinates instead.'},{timeout:10000});
 });
 
 /* ---------- full screen + keep screen awake ---------- */
@@ -527,7 +511,7 @@ async function keepAwake(){try{if('wakeLock' in navigator&&!lock){lock=await nav
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){keepAwake();poll()}});
 document.addEventListener('click',keepAwake,{once:true});
 
-if(firstRun)setTimeout(openSettings,600);
+if(firstRun)setTimeout(()=>window.HomeLocation&&HomeLocation.open(),600);
 keepAwake();start();
 }
 </script>
