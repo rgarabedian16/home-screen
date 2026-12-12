@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0c1916">
+<title>Overhead Weather</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Weather screen for the Overhead kitchen display — same look as the flight tracker. */
+:root{--bg:#0c1916;--panel:#122420;--line:#1f3a33;--ink:#eef4f1;--mute:#8fa89f;--acc:#5fd38a;--hot:#ff7a59;--warn:#e5484d}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Barlow,system-ui,sans-serif;overflow-x:clip}
+a{color:inherit}
+.app{height:100dvh;display:grid;grid-template-rows:auto auto 1fr;gap:12px;padding:14px max(2vw,14px) 16px}
+header{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+h1{font:700 28px/1 "Barlow Condensed",sans-serif;margin:0}
+.loc{display:flex;flex-direction:column;justify-content:center;min-height:44px;padding:4px 14px;border:1px solid var(--line);border-radius:10px;background:var(--panel);line-height:1.2}
+.loc b{font-weight:600;font-size:15px}.loc span{font-size:12px;color:var(--mute)}
+.tabs{margin-left:auto;display:flex;gap:6px;padding:4px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.tabs a{min-height:36px;padding:0 16px;display:flex;align-items:center;border-radius:8px;color:var(--mute);font-weight:600;text-decoration:none}
+.tabs a.on{background:var(--line);color:var(--ink)}
+.clock{font:600 26px/1 "Barlow Condensed",sans-serif;margin-left:6px}
+.alert{display:none;align-items:center;gap:10px;padding:10px 16px;border-radius:12px;background:var(--warn);color:#fff;font-weight:600}
+.alert.on{display:flex}.alert small{font-weight:500;opacity:.9}
+.main{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;min-height:0}
+.radar{position:relative;border-radius:18px;overflow:hidden;border:1px solid var(--line);background:#0f2a24;min-height:320px}
+#map{position:absolute;inset:0;background:#0f2a24}
+.leaflet-container{font:12px Barlow,sans-serif;background:#0f2a24}
+.leaflet-control-attribution{background:rgba(12,25,22,.75)!important;color:var(--mute)!important}
+.leaflet-control-attribution a{color:var(--mute)!important}
+.leaflet-bar a{background:#122420;color:var(--ink);border-color:var(--line)}
+.ovl{position:absolute;z-index:500;border-radius:10px;background:rgba(12,25,22,.88)}
+.sum{left:14px;top:14px;right:70px;padding:10px 14px;display:flex;flex-direction:column;gap:2px}
+.sum b{font:600 21px/1.1 "Barlow Condensed",sans-serif}.sum span{font-size:13px;color:var(--mute)}
+.bar{left:14px;right:14px;bottom:28px;padding:10px 14px;display:flex;align-items:center;gap:12px}
+.play{width:40px;height:40px;border-radius:50%;border:0;background:var(--ink);display:grid;place-items:center;cursor:pointer;flex:none}
+.track{flex:1;display:flex;flex-direction:column;gap:5px}
+.rail{position:relative;height:6px;border-radius:3px;background:var(--line)}
+.fill{height:6px;border-radius:3px;background:var(--acc);width:0}
+.ticks{display:flex;justify-content:space-between;font-size:12px;color:var(--mute)}
+.ftime{font:600 18px/1 "Barlow Condensed",sans-serif;min-width:64px;text-align:right}
+.side{display:flex;flex-direction:column;gap:12px;min-height:0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px}
+.now{padding:16px 20px;display:flex;flex-direction:column;gap:12px}
+.nowtop{display:flex;align-items:center;gap:16px}
+.temp{font:700 78px/0.9 "Barlow Condensed",sans-serif}
+.cond{font:600 24px/1.1 "Barlow Condensed",sans-serif}
+.sub{font-size:15px;color:var(--mute)}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;border-top:1px solid var(--line);padding-top:12px}
+.stats b{display:block;font:600 22px/1.1 "Barlow Condensed",sans-serif;white-space:nowrap}
+.stats span{font-size:13px;color:var(--mute)}
+.hours{padding:12px 14px;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:4px;text-align:center}
+.h{display:flex;flex-direction:column;align-items:center;gap:3px}
+.h .t{font-size:13px;color:var(--mute);white-space:nowrap}
+.h .v{font:600 21px/1 "Barlow Condensed",sans-serif}
+.pb{width:10px;height:30px;border-radius:5px;background:var(--line);display:flex;align-items:flex-end;overflow:hidden}
+.pb i{display:block;width:10px;background:var(--acc);border-radius:5px}
+.h small{font-size:12px;color:var(--mute)}.h small.hi{color:var(--acc)}
+.days{flex:1;padding:6px 18px;display:flex;flex-direction:column;justify-content:space-around;min-height:0}
+.d{display:grid;grid-template-columns:56px 30px minmax(0,1fr) 36px 130px 36px;gap:10px;align-items:center;min-height:40px}
+.d .n{font:600 19px/1 "Barlow Condensed",sans-serif}
+.d .c{font-size:14px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.d .lo{font:600 18px/1 "Barlow Condensed",sans-serif;color:var(--mute);text-align:right}
+.d .hi{font:600 18px/1 "Barlow Condensed",sans-serif}
+.rng{position:relative;height:6px;border-radius:3px;background:var(--line)}
+.rng i{position:absolute;height:6px;border-radius:3px;background:linear-gradient(90deg,#5fb3d3,#ffd84d)}
+.msg{color:var(--mute);padding:20px}
+.home{width:14px;height:14px;border-radius:50%;background:var(--hot);box-shadow:0 0 0 8px rgba(255,122,89,.25)}
+@media(max-width:900px),(orientation:portrait){.app{height:auto;min-height:100dvh}.main{grid-template-columns:1fr}.radar{height:60vh}}
+@media(max-width:560px){.hours{grid-template-columns:repeat(4,minmax(0,1fr))}.d{grid-template-columns:48px 26px minmax(0,1fr) 32px 70px 32px}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<div class="app">
+ <header>
+  <h1>Overhead</h1>
+  <div class="loc"><b id="place">Washington, DC</b><span id="upd">Loading weather…</span></div>
+  <nav class="tabs"><a href="index.html">Flights</a><a href="weather.html" class="on">Weather</a></nav>
+  <span class="clock" id="clock"></span>
+ </header>
+ <div class="alert" id="alert" role="alert"></div>
+ <div class="main">
+  <div class="radar">
+   <div id="map" aria-label="Weather radar map"></div>
+   <div class="ovl sum"><b id="headline">Checking the sky…</b><span id="subline"></span></div>
+   <div class="ovl bar">
+    <button class="play" id="play" type="button" aria-label="Pause radar animation"></button>
+    <div class="track"><div class="rail"><div class="fill" id="fill"></div></div><div class="ticks" id="ticks"></div></div>
+    <span class="ftime" id="ftime"></span>
+   </div>
+  </div>
+  <div class="side">
+   <section class="card now" id="now"><div class="msg">Loading current conditions…</div></section>
+   <section class="card hours" id="hours"></section>
+   <section class="card days" id="days"></section>
+  </div>
+ </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---- location: shared with the flight tracker's Settings (same browser) ---- */
+let cfg={lat:38.8977,lon:-77.0365,place:'',auto:''};
+try{Object.assign(cfg,JSON.parse(localStorage.getItem('overhead-cfg')||'{}'))}catch(e){}
+const LAT=+cfg.lat, LON=+cfg.lon;
+$('place').textContent=cfg.place||cfg.auto||'Washington, DC';
+
+/* ---- helpers ---- */
+async function getJSON(url){
+ const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),12000);
+ try{const r=await fetch(url,{signal:ctl.signal});if(!r.ok)throw new Error('HTTP '+r.status);return await r.json()}
+ finally{clearTimeout(t)}
+}
+const fmtHour=iso=>{const d=new Date(iso);let h=d.getHours();const ap=h<12?'AM':'PM';h=h%12||12;return h+' '+ap};
+const fmtTime=d=>d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+const compass=deg=>['N','NE','E','SE','S','SW','W','NW'][Math.round(((deg%360)+360)%360/45)%8];
+function tick(){$('clock').textContent=fmtTime(new Date())}
+tick();setInterval(tick,15000);
+
+/* ---- weather codes (WMO) ---- */
+function wx(code){
+ const c=+code;
+ if(c===0)return['Clear','sun'];if(c===1)return['Mostly clear','sun'];if(c===2)return['Partly cloudy','partly'];if(c===3)return['Cloudy','cloud'];
+ if(c===45||c===48)return['Fog','fog'];
+ if(c>=51&&c<=55)return['Drizzle','rain'];if(c===56||c===57)return['Freezing drizzle','rain'];
+ if(c===61)return['Light rain','rain'];if(c===63)return['Rain','rain'];if(c===65)return['Heavy rain','rain'];if(c===66||c===67)return['Freezing rain','rain'];
+ if(c===71)return['Light snow','snow'];if(c===73)return['Snow','snow'];if(c===75)return['Heavy snow','snow'];if(c===77)return['Snow grains','snow'];
+ if(c===80)return['Light showers','rain'];if(c===81)return['Showers','rain'];if(c===82)return['Heavy showers','rain'];
+ if(c===85||c===86)return['Snow showers','snow'];
+ if(c===95)return['Thunderstorms','storm'];if(c===96||c===99)return['Storms with hail','storm'];
+ return['—','cloud'];
+}
+function icon(kind,day=true,size=40){
+ const sun=`<circle cx="22" cy="20" r="11" fill="#ffd84d"/>`, moon=`<path d="M28 9a12 12 0 1 0 6 21 10 10 0 0 1-6-21z" fill="#c9dad3"/>`;
+ const cloud=(x=0,y=0,f='#c9dad3')=>`<path transform="translate(${x} ${y})" d="M14 40h24a9 9 0 0 0-1-18 12 12 0 0 0-23 3 8 8 0 0 0 0 15z" fill="${f}"/>`;
+ const drops=`<g stroke="#5fb3d3" stroke-width="3" stroke-linecap="round"><path d="M18 44l-2 6M26 44l-2 6M34 44l-2 6"/></g>`;
+ const flakes=`<g fill="#eef4f1"><circle cx="18" cy="47" r="2.2"/><circle cx="26" cy="49" r="2.2"/><circle cx="34" cy="47" r="2.2"/></g>`;
+ const bolt=`<path d="M27 40l-6 9h5l-3 7 9-11h-5l3-5z" fill="#ffd84d"/>`;
+ const fog=`<g stroke="#8fa89f" stroke-width="3" stroke-linecap="round"><path d="M10 30h32M14 37h28M10 44h26"/></g>`;
+ const parts={sun:day?sun:moon,partly:(day?sun:moon)+cloud(4,2),cloud:cloud(0,-4),fog,rain:cloud(0,-8)+drops,snow:cloud(0,-8)+flakes,storm:cloud(0,-10,'#8fa89f')+bolt};
+ return `<svg aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 52 56">${parts[kind]||parts.cloud}</svg>`;
+}
+
+/* ---- forecast (Open-Meteo, free, no key) ---- */
+let lastWx=null;
+async function loadWeather(){
+ const url=`https://api.open-meteo.com/v1/forecast?latitude=${LAT.toFixed(4)}&longitude=${LON.toFixed(4)}`
+  +`&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m,is_day`
+  +`&hourly=temperature_2m,precipitation_probability,weather_code`
+  +`&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset`
+  +`&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch&timezone=auto&forecast_days=6`;
+ try{
+  const w=await getJSON(url);lastWx=w;renderWeather(w);
+  $('upd').textContent='Updated '+fmtTime(new Date());
+ }catch(e){
+  $('upd').textContent=lastWx?'Weather update failed — showing last forecast':'Couldn’t reach the weather service — retrying';
+ }
+}
+function renderWeather(w){
+ const c=w.current, d=w.daily, h=w.hourly;
+ const [ctext,ckind]=wx(c.weather_code);
+ const hi=Math.round(d.temperature_2m_max[0]), lo=Math.round(d.temperature_2m_min[0]);
+ const now=new Date();
+ const sunset=new Date(d.sunset[0]), sunrise=new Date(d.sunrise[now<new Date(d.sunrise[0])?0:1]);
+ const sunEvt=now<sunset&&now>new Date(d.sunrise[0])?['Sunset',sunset]:['Sunrise',sunrise];
+ // hourly from the next hour
+ let i0=h.time.findIndex(t=>t>c.time);if(i0<0)i0=0;
+ const next=[];for(let i=i0;i<Math.min(h.time.length,i0+8);i++)next.push(i);
+ const pNext12=h.precipitation_probability.slice(i0,i0+12).map(v=>+v||0);
+ const rainMax=Math.max(0,...pNext12);
+ $('now').innerHTML=`<div class="nowtop">${icon(ckind,!!c.is_day,72)}<span class="temp">${Math.round(c.temperature_2m)}°</span>
+   <div><div class="cond">${esc(ctext)}</div><div class="sub">Feels like ${Math.round(c.apparent_temperature)}° · High ${hi}° Low ${lo}°</div></div></div>
+  <div class="stats">
+   <div><b>${esc(compass(c.wind_direction_10m))} ${Math.round(c.wind_speed_10m)}</b><span>${c.wind_gusts_10m>c.wind_speed_10m+8?`Gusts ${Math.round(c.wind_gusts_10m)} mph`:'Wind mph'}</span></div>
+   <div><b>${Math.round(c.relative_humidity_2m)}%</b><span>Humidity</span></div>
+   <div><b style="color:${rainMax>=50?'var(--acc)':'inherit'}">${rainMax}%</b><span>Rain, next 12 h</span></div>
+   <div><b>${esc(fmtTime(sunEvt[1]))}</b><span>${sunEvt[0]}</span></div>
+  </div>`;
+ $('hours').innerHTML=next.map(i=>{
+  const p=+h.precipitation_probability[i]||0;
+  return `<div class="h"><span class="t">${esc(fmtHour(h.time[i]))}</span><span class="v">${Math.round(h.temperature_2m[i])}°</span>
+   <span class="pb"><i style="height:${Math.max(2,Math.round(p*0.3))}px"></i></span><small class="${p>=50?'hi':''}">${p}%</small></div>`}).join('');
+ const lows=d.temperature_2m_min.slice(0,5), highs=d.temperature_2m_max.slice(0,5);
+ const mn=Math.min(...lows), mx=Math.max(...highs), span=Math.max(1,mx-mn);
+ $('days').innerHTML=d.time.slice(0,5).map((t,i)=>{
+  const [txt,kind]=wx(d.weather_code[i]);const p=+d.precipitation_probability_max[i]||0;
+  const name=i===0?'Today':new Date(t+'T12:00').toLocaleDateString([], {weekday:'short'});
+  return `<div class="d"><span class="n">${esc(name)}</span>${icon(kind,true,30)}<span class="c">${esc(txt)}${p>=30?` · ${p}%`:''}</span>
+   <span class="lo">${Math.round(lows[i])}°</span><span class="rng"><i style="left:${((lows[i]-mn)/span*100).toFixed(0)}%;width:${((highs[i]-lows[i])/span*100).toFixed(0)}%"></i></span><span class="hi">${Math.round(highs[i])}°</span></div>`}).join('');
+ // headline for the radar panel
+ const wet=k=>['rain','snow','storm'].includes(k);
+ let head,sub;
+ if(wet(ckind)){head=`${ctext} right now`;const dry=h.precipitation_probability.slice(i0,i0+12).findIndex(v=>(+v||0)<30);sub=dry>0?`Should ease up around ${fmtHour(h.time[i0+dry])}`:'Continuing for the next few hours';}
+ else{
+  const j=pNext12.findIndex(v=>v>=50);
+  if(j>=0){const k=wx(h.weather_code[i0+j])[1];const what=k==='snow'?'Snow':k==='storm'?'Storms':'Rain';head=`${what} likely around ${fmtHour(h.time[i0+j])}`;sub=`${pNext12[j]}% chance · watch the radar for what’s coming`;}
+  else{head='Dry for the next 12 hours';sub=`Tomorrow: ${wx(d.weather_code[1])[0].toLowerCase()}, high ${Math.round(d.temperature_2m_max[1])}°`;}
+ }
+ $('headline').textContent=head;$('subline').textContent=sub;
+}
+
+/* ---- severe weather alerts (National Weather Service, US only) ---- */
+async function loadAlerts(){
+ try{
+  const a=await getJSON(`https://api.weather.gov/alerts/active?point=${LAT.toFixed(4)},${LON.toFixed(4)}`);
+  const f=(a.features||[]).map(x=>x.properties).filter(Boolean);
+  const box=$('alert');
+  if(!f.length){box.classList.remove('on');box.textContent='';return}
+  const top=f[0];
+  box.innerHTML=`<span>${esc(top.event||'Weather alert')}</span><small>${esc(top.headline||'')}</small>${f.length>1?`<small>+${f.length-1} more</small>`:''}`;
+  box.classList.add('on');
+ }catch(e){/* alerts are a bonus; ignore failures */}
+}
+
+/* ---- radar map (Leaflet + CARTO dark map + RainViewer radar) ---- */
+let map,frames=[],layers={},idx=0,playing=true,timer=null,host='';
+function initMap(){
+ if(!window.L){$('headline').textContent='Map library didn’t load';return}
+ map=L.map('map',{zoomControl:true,attributionControl:true,zoomSnap:0.25,minZoom:5,maxZoom:10,scrollWheelZoom:false}).setView([LAT,LON],7.75);
+ map.zoomControl.setPosition('topright');map.attributionControl.setPrefix(false);
+ L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_nolabels/{z}/{x}/{y}{r}.png',{subdomains:'abcd',maxZoom:19,
+  attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a> · Radar <a href="https://www.rainviewer.com/">RainViewer</a> · Weather <a href="https://open-meteo.com/">Open-Meteo</a>'}).addTo(map);
+ map.createPane('labels');map.getPane('labels').style.zIndex=450;map.getPane('labels').style.pointerEvents='none';
+ L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_only_labels/{z}/{x}/{y}{r}.png',{subdomains:'abcd',maxZoom:19,pane:'labels'}).addTo(map);
+ L.marker([LAT,LON],{icon:L.divIcon({className:'',html:'<div class="home"></div>',iconSize:[14,14]}),interactive:false,zIndexOffset:1000}).addTo(map);
+}
+function radarLayer(f){
+ if(layers[f.path])return layers[f.path];
+ // 512px tiles at map zoom-1 keep the request count low; RainViewer's free tier stops at zoom 7, colour scheme 2 (Universal Blue)
+ const l=L.tileLayer(`${host}${f.path}/512/{z}/{x}/{y}/2/1_1.png`,{tileSize:512,zoomOffset:-1,maxNativeZoom:8,maxZoom:19,opacity:0,zIndex:300});
+ layers[f.path]=l;l.addTo(map);return l;
+}
+function show(i){
+ if(!frames.length)return;
+ idx=(i+frames.length)%frames.length;
+ const f=frames[idx];
+ radarLayer(f).setOpacity(0.8);
+ for(const [p,l] of Object.entries(layers))if(p!==f.path)l.setOpacity(0);
+ const nxt=frames[(idx+1)%frames.length];if(nxt)radarLayer(nxt); // preload the next frame
+ $('fill').style.width=(frames.length>1?idx/(frames.length-1)*100:100)+'%';
+ const t=new Date(f.time*1000);
+ $('ftime').textContent=idx===frames.length-1?'Now':fmtTime(t);
+}
+function step(){show(idx+1);clearTimeout(timer);if(playing)timer=setTimeout(step,idx===frames.length-1?2500:600)}
+function setPlaying(p){
+ playing=p;
+ $('play').innerHTML=p?'<svg aria-hidden="true" width="14" height="16" viewBox="0 0 14 16"><rect x="1" y="1" width="4" height="14" fill="#0c1916"/><rect x="9" y="1" width="4" height="14" fill="#0c1916"/></svg>'
+  :'<svg aria-hidden="true" width="14" height="16" viewBox="0 0 14 16"><path d="M2 1 L13 8 L2 15Z" fill="#0c1916"/></svg>';
+ $('play').setAttribute('aria-label',p?'Pause radar animation':'Play radar animation');
+ clearTimeout(timer);if(p)timer=setTimeout(step,600);
+}
+$('play').addEventListener('click',()=>setPlaying(!playing));
+async function loadRadar(){
+ if(!map)return;
+ try{
+  const j=await getJSON('https://api.rainviewer.com/public/weather-maps.json');
+  host=j.host||'https://tilecache.rainviewer.com';
+  const past=(j.radar&&j.radar.past)||[];
+  frames=past.slice(-7); // last hour, in 10-minute steps: fewer tiles, well under the free rate limit
+  for(const p of Object.keys(layers))if(!frames.some(f=>f.path===p)){map.removeLayer(layers[p]);delete layers[p]}
+  $('ticks').innerHTML=frames.length?`<span>${esc(fmtTime(new Date(frames[0].time*1000)))}</span><span>Now</span>`:'';
+  show(frames.length-1);setPlaying(playing);
+ }catch(e){
+  if(!frames.length)$('subline').textContent='Radar is unavailable right now';
+ }
+}
+
+initMap();
+loadWeather();loadAlerts();loadRadar();
+setInterval(loadWeather,10*60000);setInterval(loadAlerts,5*60000);setInterval(loadRadar,10*60000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){loadWeather();loadRadar()}});
+}
+</script>
+</body>
+</html>
