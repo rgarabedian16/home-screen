@@ -43,6 +43,6 @@ Location and name, radius, minimum/maximum altitude, hide planes on the ground, 
 ## Data sources
 
 - Flights: adsb.lol (backups: airplanes.live, adsb.fi) · Routes: adsbdb · Photos: Planespotters.net (photographer credited on screen) · Place names: OpenStreetMap Nominatim
-- Weather: Open-Meteo (forecast) · RainViewer (radar) · National Weather Service (alerts) · Map: OpenStreetMap / CARTO
+- Weather: Open-Meteo (forecast) · RainViewer (radar) · National Weather Service (alerts) · Map: Esri (dark gray canvas)
 
 The GitHub Pages copy can show the Home and Weather screens, but not live planes, because it has no helper behind it. For flights, run it on your computer or the Pi as above.

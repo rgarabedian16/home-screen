@@ -34,6 +34,10 @@ header h1{font:700 28px/1 "Barlow Condensed",sans-serif;margin:0;letter-spacing:
 .status{color:var(--mute);font-size:14px;margin-right:auto;display:flex;align-items:center;gap:8px}
 .dot{width:9px;height:9px;border-radius:50%;background:var(--blip);flex:none}
 .dot.err{background:var(--hot)}
+.tabs{display:flex;gap:6px;padding:4px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.tabs a{min-height:36px;padding:0 16px;display:flex;align-items:center;border-radius:8px;color:var(--mute);font-weight:600;text-decoration:none}
+.tabs a.on{background:var(--line);color:var(--ink)}
+.clock{font:600 26px/1 "Barlow Condensed",sans-serif;margin-left:6px}
 .btn{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--panel);cursor:pointer;font-weight:600}
 .btn:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--blip);outline-offset:2px}
 .main{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:16px;min-height:0}
@@ -94,12 +98,13 @@ dialog h2{margin:0 0 14px;font:700 26px "Barlow Condensed",sans-serif}
 <body>
 <div class="app">
  <header>
-  <h1>Overhead</h1>
+  <h1>Flights</h1>
   <button class="loc" id="locBtn" type="button" aria-label="Location, open settings"><b id="locName">Setting location…</b><span id="locCoords"></span></button>
   <div class="status" aria-live="polite"><span class="dot" id="dot"></span><span id="stat">Connecting…</span></div>
-  <a class="btn" href="index.html" style="display:flex;align-items:center;text-decoration:none;color:inherit">Home</a><a class="btn" href="weather.html" style="display:flex;align-items:center;text-decoration:none;color:inherit">Weather</a>
   <button class="btn" id="fsBtn" type="button">Full screen</button>
   <button class="btn" id="setBtn" type="button">Settings</button>
+  <nav class="tabs"><a href="index.html">Home</a><a href="flights.html" class="on">Flights</a><a href="weather.html">Weather</a></nav>
+  <span class="clock" id="clock"></span>
  </header>
  <div class="main">
   <div class="scopebox"><svg id="scope" viewBox="-112 -112 224 224" role="img" aria-label="Radar view of aircraft around your location"></svg></div>
@@ -525,6 +530,9 @@ document.addEventListener('click',keepAwake,{once:true});
 if(firstRun)setTimeout(openSettings,600);
 keepAwake();start();
 }
+</script>
+<script>
+(function(){const c=document.getElementById('clock');const t=()=>{c.textContent=new Date().toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})};t();setInterval(t,10000)})();
 </script>
 </body>
 </html>

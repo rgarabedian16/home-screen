@@ -76,7 +76,7 @@ h1{font:700 28px/1 "Barlow Condensed",sans-serif;margin:0}
 <body>
 <div class="app">
  <header>
-  <h1>Overhead</h1>
+  <h1>Weather</h1>
   <div class="loc"><b id="place">Washington, DC</b><span id="upd">Loading weather…</span></div>
   <nav class="tabs"><a href="index.html">Home</a><a href="flights.html">Flights</a><a href="weather.html" class="on">Weather</a></nav>
   <span class="clock" id="clock"></span>
@@ -225,10 +225,10 @@ function initMap(){
  if(!window.L){$('headline').textContent='Map library didn’t load';return}
  map=L.map('map',{zoomControl:true,attributionControl:true,zoomSnap:0.25,minZoom:5,maxZoom:10,scrollWheelZoom:false}).setView([LAT,LON],7.75);
  map.zoomControl.setPosition('topright');map.attributionControl.setPrefix(false);
- L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_nolabels/{z}/{x}/{y}{r}.png',{subdomains:'abcd',maxZoom:19,
-  attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a> · Radar <a href="https://www.rainviewer.com/">RainViewer</a> · Weather <a href="https://open-meteo.com/">Open-Meteo</a>'}).addTo(map);
+ L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,maxNativeZoom:16,
+  attribution:'Map &copy; <a href="https://www.esri.com/">Esri</a>, HERE, Garmin, &copy; OpenStreetMap contributors · Radar <a href="https://www.rainviewer.com/">RainViewer</a> · Weather <a href="https://open-meteo.com/">Open-Meteo</a>'}).addTo(map);
  map.createPane('labels');map.getPane('labels').style.zIndex=450;map.getPane('labels').style.pointerEvents='none';
- L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_only_labels/{z}/{x}/{y}{r}.png',{subdomains:'abcd',maxZoom:19,pane:'labels'}).addTo(map);
+ L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,maxNativeZoom:16,pane:'labels'}).addTo(map);
  L.marker([LAT,LON],{icon:L.divIcon({className:'',html:'<div class="home"></div>',iconSize:[14,14]}),interactive:false,zIndexOffset:1000}).addTo(map);
 }
 function radarLayer(f){
