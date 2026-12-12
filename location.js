@@ -132,6 +132,7 @@
       if (!place && !auto) { msg('Saving…'); auto = await nearby(lat, lon); }
       write({ lat, lon, place, auto });
       dlg.close();
+      if (window.self !== window.top) { try { window.parent.postMessage({ homeScreen: true, locationChanged: true }, '*'); return; } catch (err) {} }
       location.reload();
     });
   }

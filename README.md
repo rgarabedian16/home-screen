@@ -9,6 +9,8 @@ A kitchen display for home with several screens. It starts on a menu page, and e
 | `index.html` | **Home** menu: the page that opens first, with a button for each screen |
 | `flights.html` | **Flights** screen: planes flying near home (radar, featured flight with route, altitude, speed, aircraft type and photo, and a list of everything in range) |
 | `weather.html` | **Weather** screen: live radar, current conditions, weather alerts, the next 8 hours and a 5-day forecast |
+| `display.html` | **Display mode**: shows Flights and Weather one after the other on a timer. Swipe left/right (or use the arrow keys or the dots at the bottom) to switch yourself. Pause, and how long each screen stays up, are in the bar at the bottom. It waits while a settings box is open. |
+| `screens.js` | Lets the Flights and Weather screens work inside Display mode (swipes, tabs, full screen) |
 | `location.js` | The shared **Location** box. Every screen uses one location, and you can change it from any screen by tapping the location box at the top. |
 | `server.py` | Small helper program that serves the screens and fetches the flight data. The flight-data sites don't allow web pages to call them directly, so the helper does it for the page. Needs only Python 3. |
 | `start-windows.bat` | Double-click launcher for Windows |

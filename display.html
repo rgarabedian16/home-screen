@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0c1916">
+<title>Home Screen · Display mode</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Display mode: shows Flights and Weather one after the other, on a timer.
+   Swipe (or use the arrow keys / dots) to switch yourself. */
+:root{--bg:#0c1916;--panel:#122420;--line:#1f3a33;--ink:#eef4f1;--mute:#8fa89f;--acc:#5fd38a}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);font:14px/1.3 Barlow,system-ui,sans-serif;overflow:hidden}
+.app{height:100dvh;display:grid;grid-template-rows:1fr auto}
+.stage{position:relative;overflow:hidden}
+.stage iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:var(--bg);transition:transform .55s cubic-bezier(.4,0,.2,1)}
+.bar{position:relative;display:flex;align-items:center;gap:12px;padding:6px max(2vw,14px) 8px;border-top:1px solid var(--line)}
+.prog{position:absolute;left:0;top:-1px;height:2px;background:var(--acc);width:0}
+.dots{flex:1;display:flex;justify-content:center;gap:8px}
+.dots button{display:flex;align-items:center;gap:7px;min-height:34px;padding:0 12px;border:0;border-radius:8px;background:none;color:var(--mute);font:inherit;font-weight:600;cursor:pointer}
+.dots button i{width:8px;height:8px;border-radius:50%;background:var(--line)}
+.dots button.on{color:var(--ink)}.dots button.on i{background:var(--acc)}
+.ctl{display:flex;align-items:center;gap:8px;color:var(--mute)}
+.ctl button,.ctl select{min-height:34px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);font:inherit;font-weight:600;cursor:pointer}
+button:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.hint{color:var(--mute)}
+@media (max-width:700px){.hint,.ctl label{display:none}}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="stage" id="stage"></div>
+  <div class="bar">
+    <div class="prog" id="prog"></div>
+    <div class="ctl"><button type="button" id="pause" aria-label="Pause rotation">Pause</button><span class="hint" id="hint">Swipe or use ← → to switch</span></div>
+    <nav class="dots" id="dots" aria-label="Screens"></nav>
+    <div class="ctl"><label for="every">Switch every</label>
+      <select id="every"><option value="15">15 seconds</option><option value="30">30 seconds</option><option value="60">1 minute</option><option value="120">2 minutes</option><option value="300">5 minutes</option></select>
+    </div>
+  </div>
+</div>
+<script>
+(function(){
+const SCREENS=[{id:'flights',name:'Flights',src:'flights.html'},{id:'weather',name:'Weather',src:'weather.html'}];
+const KEY='home-display';
+let opts={every:60};
+try{Object.assign(opts,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(opts))}catch(e){}};
+const $=id=>document.getElementById(id);
+
+// Build the screens (both stay loaded, so switching is instant and the data stays live)
+const frames=SCREENS.map(s=>{const f=document.createElement('iframe');f.src=s.src;f.title=s.name;f.allow='fullscreen; geolocation';$('stage').appendChild(f);return f});
+$('dots').innerHTML=SCREENS.map((s,i)=>`<button type="button" data-i="${i}"><i></i>${s.name}</button>`).join('');
+
+let cur=Math.max(0,SCREENS.findIndex(s=>s.id===new URLSearchParams(location.search).get('start')));
+let paused=false,busy=false,started=Date.now(),hold=0;
+
+function layout(){
+  frames.forEach((f,i)=>{f.style.transform=`translateX(${(i-cur)*100}%)`;f.setAttribute('aria-hidden',i!==cur);f.tabIndex=i===cur?0:-1});
+  [...$('dots').children].forEach((b,i)=>{b.classList.toggle('on',i===cur);b.setAttribute('aria-current',i===cur?'true':'false')});
+}
+function show(i){cur=(i+SCREENS.length)%SCREENS.length;started=Date.now();layout()}
+function next(){show(cur+1)} function prev(){show(cur-1)}
+
+// Timer: the thin green line shows time until the next switch
+function tick(){
+  const ms=opts.every*1000, stopped=paused||busy;
+  if(stopped){started=Date.now()-hold}else{hold=Date.now()-started}
+  const p=Math.min(1,hold/ms);
+  $('prog').style.width=(p*100)+'%';
+  $('prog').style.opacity=stopped?.35:1;
+  if(!stopped&&hold>=ms){hold=0;next()}
+  requestAnimationFrame(tick);
+}
+function setPaused(v){paused=v;$('pause').textContent=v?'Resume':'Pause';$('pause').setAttribute('aria-label',v?'Resume rotation':'Pause rotation')}
+
+$('dots').addEventListener('click',e=>{const b=e.target.closest('button');if(b)show(+b.dataset.i)});
+$('pause').addEventListener('click',()=>setPaused(!paused));
+$('every').value=String(opts.every);
+$('every').addEventListener('change',()=>{opts.every=+$('every').value;save();started=Date.now()});
+document.addEventListener('keydown',e=>{if(e.target.closest('select'))return;if(e.key==='ArrowRight')next();if(e.key==='ArrowLeft')prev();if(e.key===' '){e.preventDefault();setPaused(!paused)}});
+
+// Messages from the screens inside
+window.addEventListener('message',e=>{
+  const m=e.data;if(!m||!m.homeScreen)return;
+  if(m.swipe==='next')next();
+  if(m.swipe==='prev')prev();
+  if(m.go){if(m.go==='home'){location.href='index.html';return}const i=SCREENS.findIndex(s=>s.id===m.go);if(i>=0)show(i)}
+  if('busy' in m)busy=!!m.busy;
+  if(m.fullscreen){(async()=>{try{document.fullscreenElement?await document.exitFullscreen():await document.documentElement.requestFullscreen()}catch(err){}})()}
+  if(m.locationChanged)frames.forEach(f=>{try{f.contentWindow.location.reload()}catch(err){f.src=f.src}});
+});
+
+// Keep the screen from going to sleep while the display is running
+let lock=null;
+async function keepAwake(){try{if('wakeLock' in navigator&&!lock){lock=await navigator.wakeLock.request('screen');lock.addEventListener('release',()=>{lock=null})}}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')keepAwake()});
+document.addEventListener('click',keepAwake,{once:true});
+keepAwake();
+
+layout();requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>
