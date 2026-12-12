@@ -2,7 +2,7 @@
 """
 Overhead — local helper for the flight tracker.
 
-Serves index.html and fetches the flight data for it, because the flight
+Serves the Home Screen pages and fetches the flight data for flights.html, because the flight
 feeds don't allow web pages to call them directly. Runs the same way on a
 Windows/Mac laptop or a Raspberry Pi. Needs only Python 3 (no installs).
 
@@ -18,7 +18,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse, parse_qs
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-UA = "overhead-tracker (https://github.com/rgarabedian16/flight-tracker)"
+UA = "overhead-tracker (https://github.com/rgarabedian16/home-screen)"
 
 SOURCES = os.environ.get("OVERHEAD_SOURCES", "").split(",") if os.environ.get("OVERHEAD_SOURCES") else [
     "https://api.adsb.lol/v2/lat/{lat}/lon/{lon}/dist/{dist}",

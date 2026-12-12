@@ -1,35 +1,39 @@
-# Flight Tracker ("Overhead")
+# Home Screen
 
-A kitchen display that shows the planes flying near home: a radar view centred on your location, the featured flight (with route, altitude, speed, aircraft type and a photo), and a list of everything in range.
+A kitchen display for home with several screens. It starts on a menu page, and each screen has its own file.
 
 ## Files
 
 | File | What it is |
 |---|---|
-| `index.html` | The tracker screen itself |
-| `server.py` | Small helper program that serves the screen and fetches the flight data. The flight-data sites don't allow web pages to call them directly, so the helper does it for the page. Needs only Python 3. |
+| `index.html` | **Home** menu: the page that opens first, with a button for each screen |
+| `flights.html` | **Flights** screen: planes flying near home (radar, featured flight with route, altitude, speed, aircraft type and photo, and a list of everything in range) |
+| `weather.html` | **Weather** screen: live radar, current conditions, weather alerts, the next 8 hours and a 5-day forecast |
+| `server.py` | Small helper program that serves the screens and fetches the flight data. The flight-data sites don't allow web pages to call them directly, so the helper does it for the page. Needs only Python 3. |
 | `start-windows.bat` | Double-click launcher for Windows |
+
+Every screen has Home / Flights / Weather buttons at the top to move between them. All screens share one saved location (set it in the Flights screen's **Settings**).
 
 ## Run it on a Windows computer
 
 1. Install **Python 3** from the Microsoft Store (free, one time).
 2. On this GitHub page click **Code → Download ZIP**, then unzip it somewhere (e.g. Documents).
-3. Double-click **start-windows.bat**. Your browser opens **http://localhost:8000** with the tracker.
-4. In **Settings**, enter your home latitude/longitude (right-click your home in Google Maps to copy them) and radius.
+3. Double-click **start-windows.bat**. Your browser opens **http://localhost:8000** on the Home menu.
+4. Open **Flights → Settings** and enter your home latitude/longitude (right-click your home in Google Maps to copy them) and radius.
 
 Keep the black window open while you use it; close it to stop.
 
 ## Run it on a Raspberry Pi (kitchen display)
 
 ```bash
-git clone https://github.com/rgarabedian16/flight-tracker.git
-cd flight-tracker
+git clone https://github.com/rgarabedian16/home-screen.git
+cd home-screen
 python3 server.py
 ```
 
 Then open http://localhost:8000 in Chromium. (Auto-start on boot in full-screen kiosk mode: steps to come once the Pi is set up.)
 
-## Settings (saved on each device)
+## Flights settings (saved on each device)
 
 Location and name, radius, minimum/maximum altitude, hide planes on the ground, refresh rate, and the **Featured plane** mode:
 - **Mix it up** (default): rotates through planes, favouring international flights, wide-body jets, military and unusual aircraft, never the same airline twice in a row
@@ -38,6 +42,7 @@ Location and name, radius, minimum/maximum altitude, hide planes on the ground, 
 
 ## Data sources
 
-Flight positions: adsb.lol (backups: airplanes.live, adsb.fi) · Routes: adsb.lol · Photos: Planespotters.net (photographer credited on screen) · Place names: OpenStreetMap Nominatim.
+- Flights: adsb.lol (backups: airplanes.live, adsb.fi) · Routes: adsbdb · Photos: Planespotters.net (photographer credited on screen) · Place names: OpenStreetMap Nominatim
+- Weather: Open-Meteo (forecast) · RainViewer (radar) · National Weather Service (alerts) · Map: OpenStreetMap / CARTO
 
-The GitHub Pages copy of the page can't show live planes on its own, because it has no helper behind it. Use one of the two options above.
+The GitHub Pages copy can show the Home and Weather screens, but not live planes, because it has no helper behind it. For flights, run it on your computer or the Pi as above.
