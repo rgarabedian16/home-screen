@@ -14,7 +14,7 @@
     if (a) {
       e.preventDefault();
       const href = a.getAttribute('href') || '';
-      send({ go: href.includes('flights') ? 'flights' : href.includes('weather') ? 'weather' : 'home' });
+      send({ go: href.includes('flights') ? 'flights' : href.includes('weather') ? 'weather' : href.includes('sports') ? 'sports' : 'home' });
       return;
     }
     if (e.target.closest('#fsBtn')) {

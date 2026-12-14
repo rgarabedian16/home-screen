@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0c1916">
+<title>Home Screen · Sports</title>
+<script src="location.js"></script>
+<script src="screens.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Sports screen: your teams, tonight's scores, and a rotating news ticker. Data: ESPN. */
+:root{--bg:#0c1916;--panel:#122420;--line:#1f3a33;--ink:#eef4f1;--sub:#c9dad3;--mute:#8fa89f;--acc:#5fd38a;--live:#ff7a59;--tag:#ffd84d}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.35 Barlow,system-ui,sans-serif}
+.app{height:100dvh;display:flex;flex-direction:column;gap:12px;padding:14px max(2vw,16px) 16px;min-height:560px}
+header{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+h1{margin:0;font:700 28px/1 "Barlow Condensed",sans-serif}
+.chip{display:flex;flex-direction:column;justify-content:center;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:inherit;font:inherit;text-align:left;cursor:pointer;line-height:1.2;max-width:420px;min-width:0}
+.chip b{font-weight:600;font-size:15px}.chip span{font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.status{flex:1 1 0;min-width:0;color:var(--mute);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.btn{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:inherit;font-weight:600;cursor:pointer}
+.btn.pri{background:var(--acc);color:var(--bg);border-color:transparent}
+.tabs{display:flex;gap:6px;padding:4px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.tabs a{min-height:36px;padding:0 14px;display:flex;align-items:center;border-radius:8px;color:var(--mute);font-weight:600;text-decoration:none}
+.tabs a.on{background:var(--line);color:var(--ink)}
+.clock{font:600 26px/1 "Barlow Condensed",sans-serif;margin-left:6px}
+button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+
+main{flex:1;display:grid;grid-template-columns:minmax(300px,400px) minmax(0,1fr);gap:16px;min-height:0}
+.lbl{font-size:13px;font-weight:600;color:var(--mute);letter-spacing:.06em;text-transform:uppercase}
+.col{display:flex;flex-direction:column;gap:10px;min-height:0}
+.teams{display:flex;flex-direction:column;gap:10px;overflow:auto;min-height:0;padding-right:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px 16px;display:flex;flex-direction:column;gap:8px}
+.card.live{border-color:var(--acc)}
+.trow{display:flex;align-items:center;gap:12px;min-width:0}
+.logo{width:40px;height:40px;flex:none;border-radius:50%;display:grid;place-items:center;font:700 14px "Barlow Condensed",sans-serif;background:#1f3a33;overflow:hidden}
+.logo img{width:34px;height:34px;object-fit:contain}
+.tname{font-weight:600;font-size:18px}
+.tsub{font-size:14px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.grow{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.rec{text-align:right;flex:none}.rec b{display:block;font:600 20px/1 "Barlow Condensed",sans-serif}.rec span{font-size:12px;color:var(--mute)}
+.meta{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mute)}
+.badge{padding:3px 8px;border-radius:6px;font-weight:700;font-size:12px;color:var(--bg);background:var(--live)}
+.badge.fin{background:var(--line);color:var(--ink)}
+.sl{display:grid;grid-template-columns:32px 1fr auto;align-items:center;column-gap:10px;row-gap:4px}
+.sl .logo{width:32px;height:32px}.sl .logo img{width:26px;height:26px}
+.sl .n{font-size:17px}.sl .n.me{font-weight:600}
+.sl .s{font:700 34px/1 "Barlow Condensed",sans-serif}
+.sl .lose{color:var(--mute)}
+.sit{font-size:14px;color:var(--sub)}
+
+.chips{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.chips .lbl{margin-right:auto}
+.chips button{min-height:34px;padding:0 12px;border-radius:8px;border:0;background:none;color:var(--mute);font:inherit;font-weight:600;font-size:14px;cursor:pointer}
+.chips button.on{background:var(--line);color:var(--ink)}
+.games{flex:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-content:start;overflow:hidden;min-height:0}
+.game{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 16px;display:grid;grid-template-columns:1fr auto;row-gap:3px;column-gap:10px;align-items:center}
+.game.live{border-color:#2f5c4c}
+.game .gm{grid-column:1/-1;font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.game .gm b{color:var(--live);font-weight:700}
+.game .t{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.game .t.w{font-weight:600}.game .t.l{color:var(--sub)}
+.game .sc{font:700 22px/1 "Barlow Condensed",sans-serif}
+.game .sc.l{color:var(--sub)}
+.empty{color:var(--mute);padding:14px 2px}
+
+.ticker{height:60px;flex:none;display:flex;align-items:center;gap:14px;padding:0 18px;border-radius:14px;background:var(--panel);border:1px solid var(--line);text-decoration:none;color:inherit;overflow:hidden}
+.ticker .tg{padding:4px 10px;border-radius:6px;background:var(--tag);color:var(--bg);font-weight:700;font-size:13px;flex:none;text-transform:uppercase}
+.ticker .tg.lg{background:var(--line);color:var(--ink)}
+.ticker .hl{font-weight:600;font-size:18px;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:opacity .3s}
+.ticker .ag{font-size:13px;color:var(--mute);flex:none}
+.dots{display:flex;gap:5px;flex:none}.dots i{width:7px;height:7px;border-radius:50%;background:var(--line)}.dots i.on{background:var(--acc)}
+
+dialog{border:1px solid var(--line);border-radius:18px;background:var(--panel);color:var(--ink);padding:22px;width:min(520px,94vw);max-height:90vh}
+dialog::backdrop{background:rgb(0 0 0/.55)}
+dialog h2{margin:0 0 14px;font:700 26px "Barlow Condensed",sans-serif}
+.f{display:grid;gap:6px;margin-bottom:16px}.f>label,.f>.fl{font-weight:600;font-size:15px}
+.hint{font-size:13px;color:var(--mute)}
+dialog select{font:inherit;color:inherit;min-height:44px;padding:0 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);min-width:0}
+.mine{display:grid;gap:6px}
+.mine div{display:flex;align-items:center;gap:10px;padding:6px 6px 6px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.mine div span{flex:1}.mine div small{color:var(--mute)}
+.mine button{min-width:44px;min-height:36px;border:0;border-radius:8px;background:none;color:var(--mute);font:inherit;cursor:pointer}
+.mine button:hover{color:var(--ink);background:var(--line)}
+.add{display:grid;grid-template-columns:1fr 1.4fr auto;gap:8px}
+.lgs{display:grid;grid-template-columns:repeat(2,1fr);gap:6px 14px}
+.lgs label{display:flex;align-items:center;gap:8px;min-height:32px;font-size:15px}
+.lgs input{width:18px;height:18px;accent-color:var(--acc)}
+.acts{display:flex;justify-content:flex-end;gap:10px}
+@media (max-width:820px){main{grid-template-columns:1fr}.games{grid-template-columns:1fr}.app{height:auto}}
+</style>
+</head>
+<body>
+<div class="app">
+ <header>
+  <h1>Sports</h1>
+  <button class="chip" id="teamsChip" type="button" aria-label="My teams, open sports settings"><b>My teams</b><span id="teamsList"></span></button>
+  <span class="status" id="status">Loading…</span>
+  <button class="btn" id="setBtn" type="button">Settings</button>
+  <nav class="tabs"><a href="index.html">Home</a><a href="flights.html">Flights</a><a href="weather.html">Weather</a><a href="sports.html" class="on">Sports</a></nav>
+  <span class="clock" id="clock"></span>
+ </header>
+ <main>
+  <section class="col" aria-label="My teams">
+   <span class="lbl">My teams</span>
+   <div class="teams" id="teams"></div>
+  </section>
+  <section class="col" aria-label="Scores">
+   <div class="chips" id="chips"><span class="lbl">Today's scores</span></div>
+   <div class="games" id="games"></div>
+  </section>
+ </main>
+ <a class="ticker" id="ticker" target="_blank" rel="noopener"><span class="tg" id="tkTag">News</span><span class="hl" id="tkHl">Loading headlines…</span><span class="ag" id="tkAge"></span><span class="dots" id="tkDots" aria-hidden="true"></span></a>
+</div>
+
+<dialog id="dlg">
+ <form id="form" method="dialog">
+  <h2>Sports settings</h2>
+  <div class="f"><span class="fl">My teams</span><div class="mine" id="mine"></div></div>
+  <div class="f"><label for="addLg">Add a team</label>
+   <div class="add"><select id="addLg" aria-label="League"></select><select id="addTeam" aria-label="Team"><option value="">Pick a league first</option></select><button class="btn" type="button" id="addBtn">Add</button></div>
+  </div>
+  <div class="f"><span class="fl">Show scores and news from</span><div class="lgs" id="lgs"></div></div>
+  <div class="acts"><button class="btn" type="button" id="cancel">Cancel</button><button class="btn pri" type="submit">Save</button></div>
+ </form>
+</dialog>
+
+<script>
+(function(){
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---------- leagues ESPN covers (path = its address in ESPN's feed) ---------- */
+const LEAGUES={
+ nfl:{name:'NFL',path:'football/nfl'},
+ mlb:{name:'MLB',path:'baseball/mlb'},
+ nba:{name:'NBA',path:'basketball/nba'},
+ nhl:{name:'NHL',path:'hockey/nhl'},
+ wnba:{name:'WNBA',path:'basketball/wnba'},
+ cfb:{name:'College football',short:'CFB',path:'football/college-football',college:'80'},
+ mcbb:{name:"Men's college basketball",short:'CBB',path:'basketball/mens-college-basketball',college:'50'},
+ wcbb:{name:"Women's college basketball",short:'WCBB',path:'basketball/womens-college-basketball',college:'50'},
+ mls:{name:'MLS',path:'soccer/usa.1'},
+ epl:{name:'Premier League',short:'EPL',path:'soccer/eng.1'},
+ intl:{name:'National teams (soccer)',short:'Soccer',path:'soccer/fifa.friendly'}
+};
+const lgShort=k=>LEAGUES[k]?.short||LEAGUES[k]?.name||k;
+
+/* ---------- settings (saved in this browser) ---------- */
+const KEY='home-sports';
+const DEF={
+ teams:[
+  {lg:'mlb',id:'10',name:'Yankees'},
+  {lg:'nfl',id:'17',name:'Patriots'},
+  {lg:'nhl',id:'23',name:'Capitals'},
+  {lg:'mcbb',id:'227',name:'Rhode Island'},
+  {lg:'intl',id:'660',name:'USA'}
+ ],
+ leagues:['nfl','nba','nhl','mlb','mcbb']
+};
+let cfg=JSON.parse(JSON.stringify(DEF));
+try{const v=JSON.parse(localStorage.getItem(KEY)||'null');if(v&&Array.isArray(v.teams)&&Array.isArray(v.leagues))cfg=v}catch(e){}
+const saveCfg=()=>{try{localStorage.setItem(KEY,JSON.stringify(cfg))}catch(e){}};
+
+/* ---------- fetching: through the helper when it's running, else straight from ESPN ---------- */
+let viaHelper=null;
+async function espn(path,params={}){
+ const qs=new URLSearchParams(params).toString();
+ const tries=viaHelper===false?['direct']:viaHelper===true?['helper']:['helper','direct'];
+ let last;
+ for(const how of tries){
+  try{
+   const url=how==='helper'?`/api/sports?path=${encodeURIComponent(path)}${qs?'&'+qs:''}`:`https://site.api.espn.com${path}${qs?'?'+qs:''}`;
+   const r=await fetch(url,{cache:'no-store'});
+   if(!r.ok)throw new Error('HTTP '+r.status);
+   const j=await r.json();
+   if(viaHelper===null)viaHelper=how==='helper';
+   return j;
+  }catch(e){last=e}
+ }
+ throw last;
+}
+const base=k=>`/apis/site/v2/sports/${LEAGUES[k].path}`;
+const ymd=d=>`${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}`;
+
+/* ---------- time helpers ---------- */
+const sameDay=(a,b)=>a.toDateString()===b.toDateString();
+function when(iso){
+ const d=new Date(iso),now=new Date();
+ const t=d.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});
+ if(sameDay(d,now))return 'Today '+t;
+ const tm=new Date(now);tm.setDate(now.getDate()+1);
+ if(sameDay(d,tm))return 'Tomorrow '+t;
+ if(d-now<6*864e5&&d>now)return d.toLocaleDateString([], {weekday:'short'})+' '+t;
+ return d.toLocaleDateString([], {month:'short',day:'numeric'})+' · '+t;
+}
+function ago(iso){
+ const m=Math.max(0,Math.round((Date.now()-new Date(iso))/6e4));
+ if(m<1)return 'just now';if(m<60)return m+' min ago';
+ const h=Math.round(m/60);if(h<24)return h+' h ago';
+ const d=Math.round(h/24);return d===1?'yesterday':d+' days ago';
+}
+
+/* ---------- data ---------- */
+let boards={};      // league -> events today
+let teamInfo={};    // "lg:id" -> team endpoint data
+let news=[];        // ticker items
+let lastOk=0,errors=0;
+
+async function loadBoards(){
+ const need=new Set([...cfg.leagues,...cfg.teams.map(t=>t.lg)]);
+ const today=ymd(new Date());
+ await Promise.all([...need].filter(k=>LEAGUES[k]).map(async k=>{
+  const p={dates:today};
+  if(LEAGUES[k].college){p.groups=LEAGUES[k].college;p.limit='400'}
+  try{const j=await espn(base(k)+'/scoreboard',p);boards[k]=(j.events||[]);lastOk=Date.now()}catch(e){errors++}
+ }));
+}
+async function loadTeams(){
+ await Promise.all(cfg.teams.filter(t=>LEAGUES[t.lg]).map(async t=>{
+  try{const j=await espn(base(t.lg)+'/teams/'+t.id);teamInfo[t.lg+':'+t.id]=j.team||{};lastOk=Date.now()}catch(e){errors++}
+ }));
+}
+async function loadNews(){
+ const items=[],seen=new Set();
+ const add=(a,tag,mine,lg)=>{
+  const id=a.id||a.headline;if(!a.headline||seen.has(id))return;seen.add(id);
+  items.push({tag,mine,lg,headline:a.headline,published:a.published||a.lastModified,href:a.links?.web?.href||''});
+ };
+ // Your teams first: stories tagged with your team (and few others), or naming it
+ await Promise.all(cfg.teams.filter(t=>LEAGUES[t.lg]).map(async t=>{
+  try{
+   const j=await espn(base(t.lg)+'/news',{team:t.id,limit:'25'});
+   const info=teamInfo[t.lg+':'+t.id]||{};
+   const words=[t.name,info.shortDisplayName,info.name,info.location].filter(Boolean).map(s=>s.toLowerCase());
+   for(const a of j.articles||[]){
+    const teamTags=(a.categories||[]).filter(c=>c.type==='team');
+    const tagged=teamTags.some(c=>String(c.teamId??c.team?.id)===String(t.id));
+    const text=((a.headline||'')+' '+(a.description||'')).toLowerCase();
+    const named=words.some(w=>w.length>2&&text.includes(w));
+    if(named||(tagged&&teamTags.length<=2))add(a,t.name,true,t.lg);
+   }
+  }catch(e){}
+ }));
+ // Plus the top stories from the leagues you follow
+ await Promise.all(cfg.leagues.filter(k=>LEAGUES[k]).map(async k=>{
+  try{const j=await espn(base(k)+'/news',{limit:'6'});(j.articles||[]).slice(0,3).forEach(a=>add(a,lgShort(k),false,k))}catch(e){}
+ }));
+ const fresh=i=>Date.now()-new Date(i.published)<4*864e5;
+ const mine=items.filter(i=>i.mine&&fresh(i)).sort((a,b)=>new Date(b.published)-new Date(a.published)).slice(0,10);
+ const league=items.filter(i=>!i.mine&&fresh(i)).sort((a,b)=>new Date(b.published)-new Date(a.published)).slice(0,6);
+ // Mix: two of yours, then one league story
+ const out=[];while(mine.length||league.length){out.push(...mine.splice(0,2));if(league.length)out.push(league.shift())}
+ if(out.length){news=out;if(tk>=news.length)tk=0;showNews()}
+ else if(!news.length){$('tkHl').textContent='No recent headlines';$('tkTag').textContent='News'}
+}
+
+/* ---------- reading an ESPN event ---------- */
+function parseEvent(ev,lg){
+ const c=ev.competitions?.[0]||{};
+ const st=c.status?.type||ev.status?.type||{};
+ const side=x=>({id:String(x.team?.id??x.id),name:x.team?.shortDisplayName||x.team?.displayName||x.team?.name||'',abbr:x.team?.abbreviation||'',
+  logo:x.team?.logo||x.team?.logos?.[0]?.href||'',score:x.score?.displayValue??x.score??'',home:x.homeAway==='home',winner:!!x.winner,
+  rank:x.curatedRank?.current&&x.curatedRank.current<=25?x.curatedRank.current:null});
+ const comps=(c.competitors||[]).map(side);
+ const away=comps.find(x=>!x.home)||comps[0]||{},home=comps.find(x=>x.home)||comps[1]||{};
+ const bc=c.broadcast||c.broadcasts?.[0]?.names?.[0]||c.broadcasts?.[0]?.media?.shortName||'';
+ return {id:ev.id,lg,date:ev.date,state:st.state||'pre',short:st.shortDetail||st.detail||'',away,home,bc,
+  sit:c.situation?.downDistanceText||c.situation?.lastPlay?.text||'',poss:c.situation?.possession?String(c.situation.possession):''};
+}
+function todayFor(t){
+ const evs=boards[t.lg]||[];
+ for(const ev of evs){const e=parseEvent(ev,t.lg);if(e.away.id===String(t.id)||e.home.id===String(t.id))return e}
+ return null;
+}
+
+/* ---------- drawing ---------- */
+const logo=(src,abbr)=>`<span class="logo">${src?`<img src="${esc(src)}" alt="" loading="lazy" onerror="this.replaceWith(document.createTextNode('${esc(abbr).replace(/'/g,'')}'))">`:esc(abbr)}</span>`;
+function teamCard(t){
+ const info=teamInfo[t.lg+':'+t.id]||{};
+ const tlogo=info.logos?.[0]?.href||'',abbr=info.abbreviation||t.name.slice(0,3).toUpperCase();
+ const rec=info.record?.items?.[0]?.summary||'',stand=info.standingSummary||'';
+ const recHtml=rec||stand?`<div class="rec">${rec?`<b>${esc(rec)}</b>`:''}<span>${esc(stand)}</span></div>`:'';
+ const e=todayFor(t);
+ if(e&&e.state==='post'){
+  const me=String(t.id),us=e.home.id===me?e.home:e.away,them=e.home.id===me?e.away:e.home;
+  const res=us.winner?'W':them.winner?'L':'';
+  return `<div class="card"><div class="trow">${logo(tlogo,abbr)}<div class="grow"><span class="tname">${esc(t.name)}</span><span class="tsub"><span class="badge fin" style="font-size:11px;padding:2px 6px">FINAL</span> ${res?`<b style="color:${res==='W'?'var(--acc)':'var(--live)'}">${res}</b> `:''}${esc(us.score)}–${esc(them.score)} ${e.home.id===me?'vs':'at'} ${esc(them.name)}</span></div>${recHtml}</div></div>`;
+ }
+ if(e&&e.state==='in'){
+  const me=String(t.id),live=true;
+  const row=s=>{const lose=e.state==='post'&&!s.winner;return `${logo(s.logo,s.abbr)}<span class="n ${s.id===me?'me':''} ${lose?'lose':''}">${esc(s.name)}${e.poss&&e.poss===s.id?' <span style="color:var(--acc);font-size:13px">● ball</span>':''}</span><span class="s ${lose?'lose':''}">${esc(s.score)}</span>`};
+  return `<div class="card ${live?'live':''}">
+   <div class="meta">${live?'<span class="badge">LIVE</span>':'<span class="badge fin">FINAL</span>'}<span>${esc(lgShort(t.lg))} · ${esc(e.short)}${live&&e.bc?' · '+esc(e.bc):''}</span></div>
+   <div class="sl">${row(e.away)}${row(e.home)}</div>
+   ${live&&e.sit?`<span class="sit">${esc(e.sit)}</span>`:''}</div>`;
+ }
+ let line;
+ const nx=e&&e.state==='pre'?e:(info.nextEvent?.[0]?parseEvent(info.nextEvent[0],t.lg):null);
+ if(nx&&nx.state==='pre'){
+  const mine=String(t.id),opp=nx.home.id===mine?nx.away:nx.home,vs=nx.home.id===mine?'vs':'at';
+  line=`${when(nx.date)} ${vs} ${esc(opp.name||'TBD')}${nx.bc?' · '+esc(nx.bc):''}`;
+ }else if(nx&&nx.state==='in'){line='Playing now'}
+ else line='No games scheduled';
+ return `<div class="card"><div class="trow">${logo(tlogo,abbr)}<div class="grow"><span class="tname">${esc(t.name)}</span><span class="tsub">${line}</span></div>${recHtml}</div></div>`;
+}
+function drawTeams(){
+ $('teams').innerHTML=cfg.teams.length?cfg.teams.map(teamCard).join(''):'<div class="empty">No teams yet. Open Settings to add some.</div>';
+ $('teamsList').textContent=cfg.teams.map(t=>t.name).join(' · ')||'None yet';
+}
+let filter='all';
+function drawGames(){
+ const shown=cfg.leagues.filter(k=>(boards[k]||[]).length);
+ if(filter!=='all'&&!shown.includes(filter))filter='all';
+ $('chips').innerHTML='<span class="lbl">Today\'s scores</span>'+['all',...shown].map(k=>`<button type="button" data-k="${k}" class="${k===filter?'on':''}">${k==='all'?'All':esc(lgShort(k))}</button>`).join('');
+ const mineIds=new Set(cfg.teams.map(t=>t.lg+':'+t.id));
+ let list=[];
+ for(const k of (filter==='all'?shown:[filter])){
+  for(const ev of boards[k]||[]){
+   const e=parseEvent(ev,k);
+   const mine=mineIds.has(k+':'+e.away.id)||mineIds.has(k+':'+e.home.id);
+   if(LEAGUES[k].college&&!mine&&!e.away.rank&&!e.home.rank)continue; // college: ranked teams and yours only
+   list.push({...e,mine});
+  }
+ }
+ const order={in:0,pre:1,post:2};
+ list.sort((a,b)=>(b.mine-a.mine)||(order[a.state]-order[b.state])||(new Date(a.date)-new Date(b.date)));
+ if(!list.length){$('games').innerHTML='<div class="empty">No games today in the leagues you follow.</div>';return}
+ const box=$('games');
+ const rows=Math.max(1,Math.floor((box.clientHeight+10)/(box.querySelector('.game')?.offsetHeight+10||84)));
+ const cols=getComputedStyle(box).gridTemplateColumns.split(' ').length;
+ const fit=Math.max(2,rows*cols);
+ const extra=list.length-fit;
+ if(extra>0)list=list.slice(0,fit);
+ box.innerHTML=list.map(e=>{
+  const pre=e.state==='pre',post=e.state==='post';
+  const meta=e.state==='in'?`<b>LIVE</b> · ${esc(lgShort(e.lg))} · ${esc(e.short)}`:`${esc(lgShort(e.lg))} · ${pre?esc(new Date(e.date).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}))+(e.bc?' · '+esc(e.bc):''):esc(e.short)}`;
+  const nm=s=>(s.rank?`<span style="color:var(--mute);font-size:13px">${s.rank}</span> `:'')+esc(s.name);
+  const cls=s=>post?(s.winner?'w':'l'):'';
+  return `<div class="game ${e.state==='in'?'live':''}" ${e.mine?'style="border-color:var(--acc)"':''}><span class="gm">${meta}</span>
+   <span class="t ${cls(e.away)}">${nm(e.away)}</span><span class="sc ${cls(e.away)}">${pre?'':esc(e.away.score)}</span>
+   <span class="t ${cls(e.home)}">${nm(e.home)}</span><span class="sc ${cls(e.home)}">${pre?'':esc(e.home.score)}</span></div>`;
+ }).join('');
+ // second pass now that real card heights are known
+ if(!drawGames.again){drawGames.again=true;requestAnimationFrame(()=>{drawGames();drawGames.again=false})}
+}
+$('chips').addEventListener('click',e=>{const b=e.target.closest('button');if(b){filter=b.dataset.k;drawGames()}});
+
+/* ---------- ticker ---------- */
+let tk=0;
+function showNews(){
+ if(!news.length)return;
+ const n=news[tk%news.length];
+ $('tkTag').textContent=n.tag;$('tkTag').className='tg'+(n.mine?'':' lg');
+ $('tkHl').textContent=n.headline;$('tkAge').textContent='ESPN · '+ago(n.published);
+ if(n.href)$('ticker').href=n.href;else $('ticker').removeAttribute('href');
+ const k=Math.min(news.length,8);
+ $('tkDots').innerHTML=Array.from({length:k},(_,i)=>`<i class="${i===tk%k?'on':''}"></i>`).join('');
+}
+setInterval(()=>{if(news.length>1){tk=(tk+1)%news.length;$('tkHl').style.opacity=0;setTimeout(()=>{showNews();$('tkHl').style.opacity=1},300)}},9000);
+
+/* ---------- loop ---------- */
+function status(){
+ const live=Object.values(boards).flat().some(ev=>(ev.competitions?.[0]?.status?.type?.state||ev.status?.type?.state)==='in');
+ $('status').textContent=lastOk?`${live?'Live games on · ':''}Updated ${new Date(lastOk).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})}`:(errors?'Can’t reach the sports feed. Retrying…':'Loading…');
+ return live;
+}
+let timer;
+async function refresh(){
+ clearTimeout(timer);
+ await loadBoards();drawTeams();drawGames();const live=status();
+ timer=setTimeout(refresh,live?30000:120000);
+}
+async function slow(){await loadTeams();drawTeams();status();await loadNews()}
+function start(){drawTeams();slow();refresh()}
+setInterval(slow,10*60000);
+window.addEventListener('resize',()=>drawGames());
+
+/* ---------- settings ---------- */
+const dlg=$('dlg');let draft;
+function drawMine(){
+ $('mine').innerHTML=draft.teams.map((t,i)=>`<div><span>${esc(t.name)}</span><small>${esc(lgShort(t.lg))}</small><button type="button" data-i="${i}" aria-label="Remove ${esc(t.name)}">✕</button></div>`).join('')||'<span class="hint">No teams yet.</span>';
+}
+function openSettings(){
+ draft=JSON.parse(JSON.stringify(cfg));
+ drawMine();
+ $('addLg').innerHTML='<option value="">League…</option>'+Object.entries(LEAGUES).map(([k,l])=>`<option value="${k}">${esc(l.name)}</option>`).join('');
+ $('addTeam').innerHTML='<option value="">Pick a league first</option>';
+ $('lgs').innerHTML=Object.entries(LEAGUES).map(([k,l])=>`<label><input type="checkbox" value="${k}" ${draft.leagues.includes(k)?'checked':''}>${esc(l.name)}</label>`).join('');
+ dlg.showModal?dlg.showModal():dlg.setAttribute('open','');
+}
+$('mine').addEventListener('click',e=>{const b=e.target.closest('button');if(b){draft.teams.splice(+b.dataset.i,1);drawMine()}});
+$('addLg').addEventListener('change',async()=>{
+ const k=$('addLg').value,sel=$('addTeam');
+ if(!k){sel.innerHTML='<option value="">Pick a league first</option>';return}
+ sel.innerHTML='<option value="">Loading teams…</option>';
+ try{
+  const j=await espn(base(k)+'/teams',{limit:'1000'});
+  const teams=(j.sports?.[0]?.leagues?.[0]?.teams||[]).map(x=>x.team).filter(Boolean).sort((a,b)=>a.displayName.localeCompare(b.displayName));
+  sel.innerHTML='<option value="">Team…</option>'+teams.map(t=>`<option value="${esc(t.id)}" data-name="${esc(LEAGUES[k].college||k==='intl'?t.location||t.displayName:t.name||t.displayName)}">${esc(t.displayName)}</option>`).join('');
+ }catch(e){sel.innerHTML='<option value="">Couldn’t load teams. Try again.</option>'}
+});
+$('addBtn').addEventListener('click',()=>{
+ const k=$('addLg').value,o=$('addTeam').selectedOptions[0];
+ if(!k||!o||!o.value)return;
+ if(!draft.teams.some(t=>t.lg===k&&t.id===o.value))draft.teams.push({lg:k,id:o.value,name:o.dataset.name||o.textContent});
+ drawMine();
+});
+$('cancel').addEventListener('click',()=>dlg.close());
+$('form').addEventListener('submit',e=>{
+ e.preventDefault();
+ draft.leagues=[...$('lgs').querySelectorAll('input:checked')].map(i=>i.value);
+ cfg=draft;saveCfg();dlg.close();
+ boards={};teamInfo={};news=[];tk=0;start();
+});
+$('setBtn').addEventListener('click',openSettings);
+$('teamsChip').addEventListener('click',openSettings);
+
+/* ---------- clock ---------- */
+const clk=()=>{$('clock').textContent=new Date().toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})};clk();setInterval(clk,10000);
+
+start();
+})();
+</script>
+</body>
+</html>

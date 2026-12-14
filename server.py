@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """
-Overhead — local helper for the flight tracker.
+Home Screen — local helper.
 
-Serves the Home Screen pages and fetches the flight data for flights.html, because the flight
-feeds don't allow web pages to call them directly. Runs the same way on a
+Serves the Home Screen pages and fetches the flight data (flights.html) and sports
+data (sports.html), because those feeds don't allow web pages to call them directly. Runs the same way on a
 Windows/Mac laptop or a Raspberry Pi. Needs only Python 3 (no installs).
 
     python server.py            then open  http://localhost:8000
@@ -12,13 +12,17 @@ Windows/Mac laptop or a Raspberry Pi. Needs only Python 3 (no installs).
 import argparse
 import json
 import os
+import re
+import time
 import urllib.error
 import urllib.request
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import urlparse, parse_qs
+from urllib.parse import urlparse, parse_qs, urlencode
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-UA = "overhead-tracker (https://github.com/rgarabedian16/home-screen)"
+UA = "home-screen (https://github.com/rgarabedian16/home-screen)"
+SPORTS = os.environ.get("OVERHEAD_SPORTS", "https://site.api.espn.com").rstrip("/")
+SPORTS_CACHE = {}
 
 SOURCES = os.environ.get("OVERHEAD_SOURCES", "").split(",") if os.environ.get("OVERHEAD_SOURCES") else [
     "https://api.adsb.lol/v2/lat/{lat}/lon/{lon}/dist/{dist}",
@@ -71,6 +75,27 @@ class Handler(SimpleHTTPRequestHandler):
                 except Exception as e:
                     print(f"  source failed: {src.split('/')[2]} ({e})")
             return self.send_json(502, {"error": "all flight sources unavailable"})
+        if u.path == "/api/sports":
+            # Sports screen: scores, schedules and news from ESPN's public feed
+            q = parse_qs(u.query)
+            path = q.get("path", [""])[0]
+            if not re.fullmatch(r"/apis/site/v2/sports/[a-z0-9._-]+/[a-z0-9._-]+(/[a-z0-9._-]+)*", path):
+                return self.send_json(400, {"error": "bad path"})
+            extra = {k: v[0] for k, v in q.items() if k in ("team", "dates", "groups", "limit", "event")}
+            url = SPORTS + path + ("?" + urlencode(extra) if extra else "")
+            hit = SPORTS_CACHE.get(url)
+            if hit and time.time() - hit[0] < 25:
+                return self.send_json(200, hit[1])
+            try:
+                status, body = fetch(url, timeout=10)
+                if status == 200:
+                    SPORTS_CACHE[url] = (time.time(), body)
+                    if len(SPORTS_CACHE) > 200:
+                        SPORTS_CACHE.pop(next(iter(SPORTS_CACHE)))
+                    return self.send_json(200, body)
+            except Exception as e:
+                print(f"  sports source failed ({e})")
+            return self.send_json(502, {"error": "sports data unavailable"})
         if u.path == "/api/health":
             return self.send_json(200, {"ok": True})
         if u.path in ("", "/"):
@@ -98,7 +123,7 @@ def main():
     ap.add_argument("--host", default="127.0.0.1", help="use 0.0.0.0 to open it from other devices on your Wi-Fi")
     a = ap.parse_args()
     srv = ThreadingHTTPServer((a.host, a.port), Handler)
-    print(f"Overhead is running — open http://localhost:{a.port} in your browser (Ctrl+C to stop)")
+    print(f"Home Screen is running — open http://localhost:{a.port} in your browser (Ctrl+C to stop)")
     try:
         srv.serve_forever()
     except KeyboardInterrupt:
